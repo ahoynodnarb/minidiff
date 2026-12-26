@@ -131,7 +131,7 @@ class Tensor:
             self.wipe()
 
     def update_refs(self):
-        if self.graph_refs > 0:
+        if self.op_node is None or self.graph_refs > 0:
             return
 
         for child in self.op_node.tensor_inputs:
