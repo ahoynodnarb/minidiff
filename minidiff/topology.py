@@ -170,18 +170,17 @@ class OpNode:
             self.update_grads(seed_grad)
             for tensor in reversed(traversal_path):
                 # leaf tensors don't have any input tensors to update, so skip
-                if tensor.is_leaf:
-                    continue
-                # this should never be None since the final gradient (self's gradient) is manually set to ones
-                # first iteration updates input tensors who now have non-None grads too
-                # this continues for their input tensors, and those tensor's inputs, and so on and so forth
-                grad = tensor.grad
-                node = tensor.op_node
-                node.update_grads(grad)
-                # we're only temporarily storing grads
-                # so we need to remove any references when we're done to save memory
-                if not retain_grads:
-                    tensor.grad = None
+                if not tensor.is_leaf:
+                    # this should never be None since the final gradient (self's gradient) is manually set to ones
+                    # first iteration updates input tensors who now have non-None grads too
+                    # this continues for their input tensors, and those tensor's inputs, and so on and so forth
+                    grad = tensor.grad
+                    node = tensor.op_node
+                    node.update_grads(grad)
+                    # we're only temporarily storing grads
+                    # so we need to remove any references when we're done to save memory
+                    if not retain_grads:
+                        tensor.grad = None
 
                 if cleanup_mode == "keep":
                     continue
