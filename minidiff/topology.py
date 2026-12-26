@@ -132,11 +132,11 @@ class OpNode:
         self,
         seed_grad: md.Tensor,
         retain_grads: bool = False,
-        cleanup_mode: Literal["keep", "prune", "destroy"] = "prune",
+        cleanup_mode: Literal["keep", "prune"] = "prune",
         allow_higher_order: bool = False,
         reset_grads: bool = True,
     ):
-        if cleanup_mode not in ["keep", "prune", "destroy"]:
+        if cleanup_mode not in ["keep", "prune"]:
             raise ValueError(f"Cleanup mode not recognized ({cleanup_mode})")
 
         # computing higher order derivatives means partially re-traversing the subgraph for whichever variable
@@ -145,8 +145,7 @@ class OpNode:
         # will almost always be necessary so those have to be kept in memory too
         if allow_higher_order:
             retain_grads = True
-            if cleanup_mode == "destroy":
-                cleanup_mode = "prune"
+            cleanup_mode = "prune"
 
         if mdc.currently_caching():
             full_graph = self._tensor_graph
@@ -183,10 +182,6 @@ class OpNode:
                         tensor.grad = None
 
                 if cleanup_mode == "keep":
-                    continue
-
-                if cleanup_mode == "destroy":
-                    tensor.wipe()
                     continue
 
                 tensor.prune()

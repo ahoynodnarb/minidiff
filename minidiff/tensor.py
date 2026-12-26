@@ -100,10 +100,13 @@ class Tensor:
     def backward(
         self,
         retain_grads: py_bool = False,
-        cleanup_mode: Literal["keep", "prune", "destroy"] = "prune",
+        cleanup_mode: Literal["keep", "prune"] = "prune",
         allow_higher_order: py_bool = False,
         reset_grads: py_bool = True,
     ):
+        if cleanup_mode not in ["keep", "prune"]:
+            raise ValueError(f"Cleanup mode not recognized ({cleanup_mode})")
+
         # can't call backward if we're not tracking gradients or we have no gradient history
         if not self._allow_grad:
             return
@@ -124,10 +127,7 @@ class Tensor:
             reset_grads=reset_grads,
         )
 
-        if cleanup_mode == "keep":
-            return
-
-        if self.graph_refs == 0 or cleanup_mode == "destroy":
+        if cleanup_mode == "prune" and self.graph_refs == 0:
             self.wipe()
 
     def update_refs(self):
@@ -145,7 +145,6 @@ class Tensor:
 
     # remove our subgraph from the whole graph
     def wipe(self):
-        self.graph_refs = 0
         self.op_node = None
 
     # returns a view that does not have gradient history
