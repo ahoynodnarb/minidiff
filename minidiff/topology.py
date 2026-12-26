@@ -190,13 +190,7 @@ class OpNode:
                     tensor.wipe()
                     continue
 
-                if tensor.graph_refs > 0:
-                    continue
-
-                for child in node.tensor_inputs:
-                    child.graph_refs -= 1
-
-                tensor.wipe()
+                tensor.prune()
 
     def __repr__(self) -> str:
         return f"{self.op_name}({', '.join([str(x) for x in self.op_inputs])})"

@@ -46,13 +46,6 @@ class Tensor:
         self.grad: Optional[Tensor] = None
         self.op_node: Optional[OpNode] = None
 
-    # graphed means we are used in a gradient-tracked computation.
-    # this means either there is some portion of the graph referencing us
-    # or we are referencing some portion of the graph
-    @property
-    def graphed(self) -> py_bool:
-        return self.graph_refs > 0 or self.op_node is not None
-
     # tensors not created by ops are leafs. this property is immutable
     @property
     def is_leaf(self) -> py_bool:
@@ -118,6 +111,9 @@ class Tensor:
         if self.is_leaf:
             return
 
+        if cleanup_mode == "prune":
+            self.update_refs()
+
         self.grad = md.ones_like(self, allow_grad=allow_higher_order)
 
         self.op_node.backward(
@@ -128,8 +124,25 @@ class Tensor:
             reset_grads=reset_grads,
         )
 
+        if self.graph_refs == 0:
+            self.wipe()
+
+    def update_refs(self):
+        if self.graph_refs > 0:
+            return
+
+        for child in self.op_node.tensor_inputs:
+            child.graph_refs -= 1
+
+    def prune(self):
+        self.update_refs()
+
+        if self.graph_refs == 0:
+            self.wipe()
+
     # remove our subgraph from the whole graph
     def wipe(self):
+        self.graph_refs = 0
         self.op_node = None
 
     # returns a view that does not have gradient history
@@ -189,7 +202,11 @@ class Tensor:
         return md.multiply(self, other)
 
     def _graph_tracking(self):
-        return self._allow_grad and md.grad_allowed_() and self.graphed
+        # graphed means we are used in a gradient-tracked computation.
+        # this means either there is some portion of the graph referencing us
+        # or we are referencing some portion of the graph
+        graphed = self.graph_refs > 0 or self.op_node is not None
+        return self._allow_grad and md.grad_allowed_() and graphed
 
     def _validate_mutation(self):
         if self._graph_tracking():
