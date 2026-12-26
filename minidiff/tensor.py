@@ -124,7 +124,10 @@ class Tensor:
             reset_grads=reset_grads,
         )
 
-        if self.graph_refs == 0:
+        if cleanup_mode == "keep":
+            return
+
+        if self.graph_refs == 0 or cleanup_mode == "destroy":
             self.wipe()
 
     def update_refs(self):
