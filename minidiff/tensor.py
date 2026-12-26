@@ -6,6 +6,7 @@ from typing import TYPE_CHECKING
 from numpy import ndarray
 
 import minidiff as md
+from minidiff.autodiff import accumulate
 from minidiff.backend import current_backend
 from minidiff.utils import try_unwrap
 
@@ -102,43 +103,22 @@ class Tensor:
         retain_grads: py_bool = False,
         cleanup_mode: Literal["keep", "prune"] = "prune",
         allow_higher_order: py_bool = False,
-        reset_grads: py_bool = True,
     ):
-        if cleanup_mode not in ["keep", "prune"]:
-            raise ValueError(f"Cleanup mode not recognized ({cleanup_mode})")
-
-        # can't call backward if we're not tracking gradients or we have no gradient history
-        if not self._allow_grad:
-            return
-
-        if self.is_leaf:
-            return
-
-        if cleanup_mode == "prune":
-            self.update_refs()
-
-        self.grad = md.ones_like(self, allow_grad=allow_higher_order)
-
-        self.op_node.backward(
-            self.grad,
+        accumulate(
+            self,
             retain_grads=retain_grads,
             cleanup_mode=cleanup_mode,
             allow_higher_order=allow_higher_order,
-            reset_grads=reset_grads,
         )
 
-        if cleanup_mode == "prune" and self.graph_refs == 0:
-            self.wipe()
+    def prune(self):
+        node = self.op_node
 
-    def update_refs(self):
-        if self.op_node is None or self.graph_refs > 0:
+        if node is None or self.graph_refs > 0:
             return
 
-        for child in self.op_node.tensor_inputs:
+        for child in node.tensor_inputs:
             child.graph_refs -= 1
-
-    def prune(self):
-        self.update_refs()
 
         if self.graph_refs == 0:
             self.wipe()

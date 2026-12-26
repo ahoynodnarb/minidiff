@@ -161,7 +161,6 @@ def create_op_func(
         # only attach a node if we're allowed to track gradients right now, and the tensor wants to track its gradient
         if is_differentiable and allow_grad and md.grad_allowed_():
             output.op_node = OpNode(
-                forward_func=forward_func,
                 grad_functions=grad_funcs,
                 op_inputs=op_inputs,
                 op_kwargs=op_kwargs,
