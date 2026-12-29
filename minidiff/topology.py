@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import weakref
 from typing import TYPE_CHECKING
 
 import minidiff as md
 
 if TYPE_CHECKING:
-    from typing import Any, Dict, Optional, Sequence
+    from typing import Any, Dict, Sequence
 
     import minidiff.typing as mdt
 
@@ -14,10 +15,10 @@ if TYPE_CHECKING:
 class OpNode:
     def __init__(
         self,
-        grad_functions: Sequence[Optional[mdt.GenericOpGrad]],
+        grad_functions: Sequence[mdt.GenericOpGrad | None],
         op_inputs: Sequence[Any],
-        op_kwargs: Optional[Dict[str, Any]] = None,
-        op_name: Optional[str] = None,
+        op_kwargs: Dict[str, Any] | None = None,
+        op_name: str | None = None,
         propagate_kwargs: bool = False,
     ):
         self.grad_functions = grad_functions
@@ -34,10 +35,19 @@ class OpNode:
 
         self.propagate_kwargs = propagate_kwargs
 
-        self.tensor_inputs = [x for x in op_inputs if isinstance(x, md.Tensor)]
+        self.tensor_inputs = [t for t in op_inputs if isinstance(t, md.Tensor)]
 
         for tensor in self.tensor_inputs:
             tensor.graph_refs += 1
 
+        self.grad = None
+        self.child_nodes = []
+        # self.child_nodes = {}
+
     def __repr__(self) -> str:
         return f"{self.op_name}({', '.join([str(x) for x in self.op_inputs])})"
+
+
+class LeafNode(OpNode):
+    def __init__(self):
+        super().__init__(grad_functions=[], op_inputs=[])

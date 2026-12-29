@@ -45,11 +45,11 @@ See [`minidiff/ops/definitions.py`](https://github.com/ahoynodnarb/minidiff/blob
 ## Project Structure
 Feel free to explore around the repo, it's structured as follows:
 
+[`minidiff/autodiff.py`](https://github.com/ahoynodnarb/minidiff/blob/master/minidiff/autodiff.py): Handles gradient accumulation and backpropagation
+
 [`minidiff/tensor.py`](https://github.com/ahoynodnarb/minidiff/blob/master/minidiff/tensor.py): Contains all the basic tensor code which includes a few convenient tensor creation functions and important computational graph properties
 
-[`minidiff/topology.py`](https://github.com/ahoynodnarb/minidiff/blob/master/minidiff/topology.py): The `OpNode` class is defined here; it represents some function performed on tensors which represent incoming edges. Handles gradient accumulation and backpropagation
-
-[`minidiff/caching.py`](https://github.com/ahoynodnarb/minidiff/blob/master/minidiff/caching.py): Functions and context manager to allow for caching indices of the topologically-sorted graph constructed during the forward pass
+[`minidiff/topology.py`](https://github.com/ahoynodnarb/minidiff/blob/master/minidiff/topology.py): The `OpNode` class is defined here; it represents some function performed on tensors which represent incoming edges.
 
 [`minidiff/typing.py`](https://github.com/ahoynodnarb/minidiff/blob/master/minidiff/typing.py): Just extra types for convenience to keep type hinting clean and readable
 

@@ -1,12 +1,14 @@
 from __future__ import annotations
 
+import weakref
 from typing import TYPE_CHECKING
 
 import minidiff as md
 from minidiff.topology import OpNode
+from minidiff.utils import try_unwrap
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Optional, ParamSpec, Sequence, Type
+    from typing import Any, Callable, ParamSpec, Sequence, Type
 
     P = ParamSpec("P")
 
@@ -48,7 +50,7 @@ class OpClass:
     def create_forward(self) -> mdt.GenericFunc:
         raise NotImplementedError
 
-    def create_grads(self) -> Sequence[Optional[mdt.GenericOpGrad]]:
+    def create_grads(self) -> Sequence[mdt.GenericOpGrad | None]:
         raise NotImplementedError
 
 
@@ -56,7 +58,7 @@ class UnaryOpClass(OpClass):
     def create_forward(self) -> mdt.UnaryFunc:
         raise NotImplementedError
 
-    def create_grads(self) -> Sequence[Optional[mdt.UnaryOpGrad]]:
+    def create_grads(self) -> Sequence[mdt.UnaryOpGrad | None]:
         raise NotImplementedError
 
 
@@ -64,7 +66,7 @@ class BinaryOpClass(OpClass):
     def create_forward(self) -> mdt.BinaryFunc:
         raise NotImplementedError
 
-    def create_grads(self) -> Sequence[Optional[mdt.BinaryOpGrad]]:
+    def create_grads(self) -> Sequence[mdt.BinaryOpGrad | None]:
         raise NotImplementedError
 
 
@@ -72,7 +74,7 @@ class TernaryOpClass(OpClass):
     def create_forward(self) -> mdt.TernaryFunc:
         raise NotImplementedError
 
-    def create_grads(self) -> Sequence[Optional[mdt.TernaryOpGrad]]:
+    def create_grads(self) -> Sequence[mdt.TernaryOpGrad | None]:
         raise NotImplementedError
 
 
@@ -118,8 +120,8 @@ def as_minidiff(func: Callable[..., Any]) -> Callable[..., md.Tensor]:
     def wrapper(*args, **kwargs):
         allow_grad = _should_allow_grad(args)
 
-        wrapped_args = md.try_unwrap(args)
-        wrapped_kwargs = md.try_unwrap(kwargs)
+        wrapped_args = try_unwrap(args)
+        wrapped_kwargs = try_unwrap(kwargs)
 
         output = func()(*wrapped_args, **wrapped_kwargs)
         as_tensor = md.Tensor(output, allow_grad=allow_grad)
@@ -135,11 +137,11 @@ def as_minidiff(func: Callable[..., Any]) -> Callable[..., md.Tensor]:
 
 def create_op_func(
     forward_func: Callable[P, md.Tensor],
-    grad_funcs: Sequence[Optional[mdt.GenericOpGrad]],
+    grad_funcs: Sequence[mdt.GenericOpGrad | None],
     propagate_kwargs: bool = False,
     is_differentiable: bool = True,
     tensor_only: bool = False,
-    op_name: Optional[str] = None,
+    op_name: str | None = None,
 ) -> Callable[P, md.Tensor]:
     # if the function is not differentiable, we still want to propagate the gradient to avoid breaking the
     # graph, but it is smarter to just zero out the gradients.
@@ -153,9 +155,6 @@ def create_op_func(
         _validate_op_inputs(op_inputs, tensor_only)
         allow_grad = _should_allow_grad(op_inputs)
         output = forward_func(*op_inputs, **op_kwargs)
-        # the output already is part of some graph, so we just adopt it into this one
-        if output.op_node is not None:
-            output = output.detach()
         output.allow_grad = allow_grad
 
         # only attach a node if we're allowed to track gradients right now, and the tensor wants to track its gradient
@@ -167,6 +166,12 @@ def create_op_func(
                 op_name=op_name,
                 propagate_kwargs=propagate_kwargs,
             )
+            output.is_leaf = False
+
+            # out_id, out_ref = id(output), weakref.ref(output)
+            for t in output.op_node.tensor_inputs:
+                t.op_node.child_nodes.append(output)
+                # t.op_node.child_nodes[out_id] = out_ref
 
         return output
 
@@ -179,10 +184,10 @@ def create_op_func(
 # single argument
 def create_unary_op_func(
     forward_func: Callable[P, md.Tensor],
-    grad: Optional[mdt.UnaryOpGrad] = None,
+    grad: mdt.UnaryOpGrad | None = None,
     propagate_kwargs: bool = False,
     is_differentiable: bool = True,
-    op_name: Optional[str] = None,
+    op_name: str | None = None,
 ) -> Callable[P, md.Tensor]:
     return create_op_func(
         forward_func=forward_func,
@@ -197,12 +202,12 @@ def create_unary_op_func(
 # two arguments
 def create_binary_op_func(
     forward_func: Callable[P, md.Tensor],
-    grad_x: Optional[mdt.BinaryOpGrad] = None,
-    grad_y: Optional[mdt.BinaryOpGrad] = None,
+    grad_x: mdt.BinaryOpGrad | None = None,
+    grad_y: mdt.BinaryOpGrad | None = None,
     propagate_kwargs: bool = False,
     is_differentiable: bool = True,
     tensor_only: bool = False,
-    op_name: Optional[str] = None,
+    op_name: str | None = None,
 ) -> Callable[P, md.Tensor]:
     return create_op_func(
         forward_func=forward_func,
@@ -217,13 +222,13 @@ def create_binary_op_func(
 # three arguments
 def create_ternary_op_func(
     forward_func: Callable[P, md.Tensor],
-    grad_x: Optional[mdt.TernaryOpGrad] = None,
-    grad_y: Optional[mdt.TernaryOpGrad] = None,
-    grad_z: Optional[mdt.TernaryOpGrad] = None,
+    grad_x: mdt.TernaryOpGrad | None = None,
+    grad_y: mdt.TernaryOpGrad | None = None,
+    grad_z: mdt.TernaryOpGrad | None = None,
     propagate_kwargs: bool = False,
     is_differentiable: bool = True,
     tensor_only: bool = False,
-    op_name: Optional[str] = None,
+    op_name: str | None = None,
 ) -> Callable[P, md.Tensor]:
     return create_op_func(
         forward_func=forward_func,

@@ -11,7 +11,7 @@ from minidiff.backend import current_backend
 from minidiff.utils import try_unwrap
 
 if TYPE_CHECKING:
-    from typing import Any, List, Optional, Sequence, Tuple, Union
+    from typing import Any, List, Sequence, Tuple
 
     import minidiff.typing as mdt
 
@@ -19,7 +19,7 @@ if TYPE_CHECKING:
 def squeeze_grad(
     a: md.Tensor,
     grad: md.Tensor,
-    axis: Optional[Union[int, Tuple[int]]] = None,
+    axis: int | Tuple[int] | None = None,
     **kwargs,
 ) -> md.Tensor:
     if axis is None:
@@ -33,7 +33,7 @@ def tensordot_grad_x(
     x: md.Tensor,
     y: md.Tensor,
     grad: md.Tensor,
-    axes: Union[int, Sequence[Tuple[int, ...]]] = 2,
+    axes: int | Sequence[Tuple[int, ...]] = 2,
 ) -> md.Tensor:
     if isinstance(axes, int):
         axes_x = tuple(range(x.ndim - axes, x.ndim))
@@ -68,7 +68,7 @@ def tensordot_grad_y(
     x: md.Tensor,
     y: md.Tensor,
     grad: md.Tensor,
-    axes: Union[int, Sequence[Tuple[int, ...]]] = 2,
+    axes: int | Sequence[Tuple[int, ...]] = 2,
 ) -> md.Tensor:
     if isinstance(axes, int):
         axes_x = tuple(range(x.ndim - axes, x.ndim))
@@ -102,7 +102,7 @@ def tensordot_grad_y(
 def max_grad(
     x: md.Tensor,
     grad: md.Tensor,
-    axis: Optional[Union[int, Tuple[int]]] = None,
+    axis: int | Tuple[int] | None = None,
     **kwargs,
 ) -> md.Tensor:
     if axis is None:
@@ -121,7 +121,7 @@ def max_grad(
 def min_grad(
     x: md.Tensor,
     grad: md.Tensor,
-    axis: Optional[Union[int, Tuple[int]]] = None,
+    axis: int | Tuple[int] | None = None,
     **kwargs,
 ) -> md.Tensor:
     min_indices = argmin(x, axis=axis, keepdims=True)
@@ -134,7 +134,7 @@ def min_grad(
 def prod_grad(
     x: md.Tensor,
     grad: md.Tensor,
-    axis: Optional[Union[int, Tuple[int]]] = None,
+    axis: int | Tuple[int] | None = None,
     **kwargs,
 ) -> md.Tensor:
     if axis == ():
@@ -146,7 +146,7 @@ def prod_grad(
 
 
 def transpose_grad(
-    x: md.Tensor, grad: md.Tensor, axes: Optional[Union[int, Tuple[int]]] = None
+    x: md.Tensor, grad: md.Tensor, axes: int | Tuple[int] | None = None
 ) -> md.Tensor:
     if axes is None:
         return transpose(grad)
@@ -196,7 +196,7 @@ def getitem_grad(x: md.Tensor, key: Any, grad: md.Tensor) -> md.Tensor:
 def mean_grad(
     x: md.Tensor,
     grad: md.Tensor,
-    axis: Optional[Union[int, Tuple[int]]] = None,
+    axis: int | Tuple[int] | None = None,
     **kwargs,
 ) -> md.Tensor:
     if axis is None:
@@ -213,7 +213,7 @@ def mean_grad(
 def std_grad(
     x: md.Tensor,
     grad: md.Tensor,
-    axis: Optional[Union[int, Tuple[int]]] = None,
+    axis: int | Tuple[int] | None = None,
     **kwargs,
 ) -> md.Tensor:
     if axis is None:
@@ -228,7 +228,7 @@ def std_grad(
 def sum_grad(
     x: md.Tensor,
     grad: md.Tensor,
-    axis: Optional[Union[int, Tuple[int]]] = None,
+    axis: int | Tuple[int] | None = None,
     **kwargs,
 ) -> md.Tensor:
     if isinstance(axis, int):
@@ -570,7 +570,7 @@ def ones_like(a: mdt.TensorLike, allow_grad: py_bool = False) -> md.Tensor:
     return md.Tensor(current_backend.ones_like(a), allow_grad=allow_grad)
 
 
-def ones(shape: Union[int, Sequence[int]], allow_grad: py_bool = False) -> md.Tensor:
+def ones(shape: int | Sequence[int], allow_grad: py_bool = False) -> md.Tensor:
     return md.Tensor(current_backend.ones(shape), allow_grad=allow_grad)
 
 
@@ -580,7 +580,7 @@ def zeros_like(a: mdt.TensorLike, allow_grad: py_bool = False) -> md.Tensor:
     return md.Tensor(current_backend.zeros_like(a), allow_grad=allow_grad)
 
 
-def zeros(shape: Union[int, Sequence[int]], allow_grad: py_bool = False) -> md.Tensor:
+def zeros(shape: int | Sequence[int], allow_grad: py_bool = False) -> md.Tensor:
     return md.Tensor(current_backend.zeros(shape), allow_grad=allow_grad)
 
 
@@ -593,13 +593,13 @@ def full_like(
     return md.Tensor(current_backend.full_like(a, x), allow_grad=allow_grad)
 
 
-def full(shape: Union[int, Sequence[int]], allow_grad: py_bool = False) -> md.Tensor:
+def full(shape: int | Sequence[int], allow_grad: py_bool = False) -> md.Tensor:
     return md.Tensor(current_backend.full(shape), allow_grad=allow_grad)
 
 
 def concatenate(
     arrays: Sequence[mdt.TensorLike],
-    axis: Optional[int] = 0,
+    axis: int | None = 0,
     allow_grad: py_bool = False,
 ) -> md.Tensor:
     arrays = try_unwrap(arrays)
@@ -609,7 +609,7 @@ def concatenate(
 
 
 def index_add(
-    a: mdt.TensorLike, indices: mdt.TensorLike, b: Optional[mdt.TensorLike] = None
+    a: mdt.TensorLike, indices: mdt.TensorLike, b: mdt.TensorLike | None = None
 ):
     a = try_unwrap(a)
     indices = try_unwrap(indices)
@@ -659,7 +659,7 @@ def vmap(fun: mdt.UnaryFunc) -> mdt.UnaryFunc:
 def take_along_axis(
     arr: md.Tensor,
     indices: md.Tensor,
-    axis: Optional[int] = None,
+    axis: int | None = None,
     allow_grad: py_bool = False,
 ) -> md.Tensor:
     arr = arr._data
@@ -674,7 +674,7 @@ def put_along_axis(
     arr: md.Tensor,
     indices: md.Tensor,
     values: mdt.TensorLike,
-    axis: Optional[int],
+    axis: int | None,
 ):
     arr = arr._data
     indices = indices._data
@@ -685,9 +685,9 @@ def put_along_axis(
 
 def repeat(
     a: mdt.TensorLike,
-    repeats: Union[int, Sequence[int]],
+    repeats: int | Sequence[int],
     allow_grad: py_bool = False,
-    axis: Optional[int] = None,
+    axis: int | None = None,
 ) -> md.Tensor:
     a = try_unwrap(a)
 
@@ -705,12 +705,12 @@ def tile(
     return md.Tensor(current_backend.tile(A, reps), allow_grad=allow_grad)
 
 
-def arange(*args: Union[int, float], allow_grad: py_bool = False) -> md.Tensor:
+def arange(*args: int | float, allow_grad: py_bool = False) -> md.Tensor:
     return md.Tensor(current_backend.arange(*args), allow_grad=allow_grad)
 
 
 def stack(
-    arrays: Sequence[md.Tensor], axis: Optional[int] = 0, allow_grad: py_bool = False
+    arrays: Sequence[md.Tensor], axis: int | None = 0, allow_grad: py_bool = False
 ) -> md.Tensor:
     arrays = [x._data for x in arrays]
 
@@ -728,10 +728,10 @@ def load(file, allow_grad: py_bool = False) -> md.Tensor:
 
 
 def choice(
-    a: Union[int, mdt.TensorLike],
-    size: Optional[Union[int, Sequence[int]]] = None,
+    a: int | mdt.TensorLike,
+    size: int | Sequence[int] | None = None,
     replace: py_bool = True,
-    p: Optional[mdt.TensorLike] = None,
+    p: mdt.TensorLike | None = None,
 ) -> md.Tensor:
     a = try_unwrap(a)
     p = try_unwrap(p)
@@ -739,14 +739,14 @@ def choice(
     return md.Tensor(current_backend.choice(a, size=size, replace=replace, p=p))
 
 
-def rand(*dims: Optional[int], allow_grad: py_bool = False) -> md.Tensor:
+def rand(*dims: int | None, allow_grad: py_bool = False) -> md.Tensor:
     return md.Tensor(current_backend.rand(*dims), allow_grad=allow_grad)
 
 
 def randint(
-    low: Union[int, mdt.TensorLike],
-    high: Optional[Union[int, mdt.TensorLike]] = None,
-    size: Optional[Union[int, Sequence[int]]] = None,
+    low: int | mdt.TensorLike,
+    high: int | mdt.TensorLike | None = None,
+    size: int | Sequence[int] | None = None,
     allow_grad: py_bool = False,
 ) -> md.Tensor:
     low = try_unwrap(low)
@@ -757,14 +757,14 @@ def randint(
     )
 
 
-def randn(*dims: Optional[int], allow_grad: py_bool = False) -> md.Tensor:
+def randn(*dims: int | None, allow_grad: py_bool = False) -> md.Tensor:
     return md.Tensor(current_backend.randn(*dims), allow_grad=allow_grad)
 
 
 def binomial(
-    n: Union[int, md.Tensor[int]],
-    p: Union[float, md.Tensor[float]],
-    size: Optional[Tuple[int]] = None,
+    n: int | md.Tensor[int],
+    p: float | md.Tensor[float],
+    size: Tuple[int] | None = None,
     allow_grad: py_bool = False,
 ) -> md.Tensor:
     n = try_unwrap(n)
@@ -773,7 +773,7 @@ def binomial(
     return md.Tensor(current_backend.binomial(n, p, size=size), allow_grad=allow_grad)
 
 
-def permutation(x: Union[int, md.Tensor], allow_grad: py_bool = False) -> md.Tensor:
+def permutation(x: int | md.Tensor, allow_grad: py_bool = False) -> md.Tensor:
     x = try_unwrap(x)
 
     return md.Tensor(current_backend.permutation(x), allow_grad=allow_grad)
@@ -785,7 +785,7 @@ def shuffle(x: md.Tensor):
 
 def split(
     ary: md.Tensor,
-    indices_or_sections: Union[int, Sequence[int]],
+    indices_or_sections: int | Sequence[int],
     axis: int = 0,
     allow_grad: py_bool = False,
 ) -> md.Tensor:

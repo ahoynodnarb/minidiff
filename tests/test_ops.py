@@ -10,7 +10,7 @@ from minidiff.backend import current_backend
 from minidiff.utils import compute_grads
 
 if TYPE_CHECKING:
-    from typing import Any, Dict, Optional, Sequence, Tuple
+    from typing import Any, Dict, Sequence, Tuple
 
     import minidiff.typing as mdt
 
@@ -31,7 +31,7 @@ def perform_test(
     forward_atol: float = 1e-04,
     backward_rtol: float = 1e-03,
     backward_atol: float = 1e-04,
-    exclude: Optional[Sequence[md.Tensor]] = None,
+    exclude: Sequence[md.Tensor] | None = None,
 ):
     out = func(*args, **kwargs)._data
     comp = backend_func(

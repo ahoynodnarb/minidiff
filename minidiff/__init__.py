@@ -1,6 +1,7 @@
+from builtins import bool as py_bool
 from contextvars import ContextVar
 
-from .backend import _attempt_backend_import
+from .backend import _attempt_backend_import, current_backend
 
 _attempt_backend_import()
 

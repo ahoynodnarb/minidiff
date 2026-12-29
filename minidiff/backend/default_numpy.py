@@ -4,7 +4,7 @@ from builtins import bool as py_bool
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Dict, Optional, Tuple
+    from typing import Any, Callable, Dict, Tuple
 
 import numpy as np
 
@@ -173,8 +173,8 @@ class numpy_backend(backend.Backend):
     @staticmethod
     def array(
         data: np.ndarray,
-        dtype: Optional[np.dtype] = None,
-        copy: Optional[py_bool] = None,
+        dtype: np.dtype | None = None,
+        copy: py_bool | None = None,
     ) -> np.ndarray:
         if dtype != data.dtype:
             if not copy:

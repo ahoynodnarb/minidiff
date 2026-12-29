@@ -5,7 +5,7 @@ from builtins import bool as py_bool
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Dict, Optional, Sequence, Tuple, Union
+    from typing import Any, Callable, Dict, Sequence, Tuple
 
 import mlx.core as mx
 import numpy as np
@@ -54,7 +54,7 @@ class mlx_backend(backend.Backend):
         return a.flatten()
 
     @staticmethod
-    def flip(a: mx.array, axis: Optional[Union[int, Sequence[int]]]):
+    def flip(a: mx.array, axis: int | Sequence[int] | None):
         if axis is None:
             slices = [slice(None, None, -1) for _ in range(a.ndim)]
         elif isinstance(axis, int):
@@ -155,7 +155,7 @@ class mlx_backend(backend.Backend):
     concatenate = mx.concatenate
 
     @staticmethod
-    def index_add(a: mx.array, indices: mx.array, b: Optional[mx.array] = None):
+    def index_add(a: mx.array, indices: mx.array, b: mx.array | None = None):
         a[:] = a.at[indices].add(b)
 
     @staticmethod
@@ -195,7 +195,7 @@ class mlx_backend(backend.Backend):
 
     @staticmethod
     def put_along_axis(
-        array: mx.array, indices: mx.array, values: mx.array, axis: Optional[int]
+        array: mx.array, indices: mx.array, values: mx.array, axis: int | None
     ) -> None:
         array[:] = mx.put_along_axis(array, indices, values, axis=axis)
 
@@ -208,10 +208,10 @@ class mlx_backend(backend.Backend):
 
     @staticmethod
     def choice(
-        a: Union[int, mx.array],
-        size: Optional[Union[int, Sequence[int]]] = None,
+        a: int | mx.array,
+        size: int | Sequence[int] | None = None,
         replace: py_bool = True,
-        p: Optional[mx.array] = None,
+        p: mx.array | None = None,
     ) -> mx.array:
         if isinstance(a, int):
             a = mx.arange(a)
@@ -260,9 +260,9 @@ class mlx_backend(backend.Backend):
 
     @staticmethod
     def randint(
-        low: Union[int, Sequence[int]],
-        high: Optional[Union[int, Sequence[int]]] = None,
-        size: Optional[Union[int, Sequence[int]]] = None,
+        low: int | Sequence[int],
+        high: int | Sequence[int] | None = None,
+        size: int | Sequence[int] | None = None,
     ) -> mx.array:
         if not isinstance(low, mx.array):
             low = mx.array(low)
@@ -278,7 +278,7 @@ class mlx_backend(backend.Backend):
 
     @staticmethod
     def binomial(
-        n: int, p: float, size: Optional[Union[int, Tuple[int, ...]]]
+        n: int, p: float, size: int | Tuple[int, ...] | None
     ) -> mx.array:
         if size is None:
             return mx.sum(mx.random.uniform(shape=(n,)) < p)
@@ -332,8 +332,8 @@ class mlx_backend(backend.Backend):
     @staticmethod
     def array(
         data: mx.array,
-        dtype: Optional[mx.Dtype] = None,
-        copy: Optional[py_bool] = None,
+        dtype: mx.Dtype | None = None,
+        copy: py_bool | None = None,
     ) -> mx.array:
         if dtype is not None and dtype != data.dtype:
             if not copy:

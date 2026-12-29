@@ -6,15 +6,15 @@ from typing import TYPE_CHECKING
 from numpy import ndarray
 
 import minidiff as md
-from minidiff.autodiff import accumulate
+import minidiff.autodiff as ad
+import minidiff.topology as tp
 from minidiff.backend import current_backend
 from minidiff.utils import try_unwrap
 
 if TYPE_CHECKING:
-    from typing import Any, Dict, Literal, Optional, Sequence, Tuple, Union
+    from typing import Any, Dict, Literal, Sequence, Tuple
 
     import minidiff.typing as mdt
-    from minidiff.topology import OpNode
 
 
 # compute from left to right, dy/dw2 then dw2/dw1 to get dy/dw1 and finally dw1/dx to get dy/dx
@@ -27,30 +27,28 @@ if TYPE_CHECKING:
 class Tensor:
     def __init__(
         self,
-        data: Optional[Union[int, float, mdt.BackendTensor]],
+        data: int | float | mdt.BackendTensor | None,
         allow_grad: py_bool = False,
-        dtype: Optional[mdt.dtype] = None,
+        dtype: mdt.dtype | None = None,
     ):
         data = try_unwrap(data)
         if data is None:
             data = current_backend.tensor_constructor([])
         if not isinstance(data, current_backend.tensor_class):
             data = current_backend.tensor_constructor(data)
+
         if dtype is not None:
             data = data.astype(dtype)
+
         self._data = data
 
         self._allow_grad = allow_grad
         self._iterator = None
 
         self.graph_refs = 0
-        self.grad: Optional[Tensor] = None
-        self.op_node: Optional[OpNode] = None
-
-    # tensors not created by ops are leafs. this property is immutable
-    @property
-    def is_leaf(self) -> py_bool:
-        return self.op_node is None
+        self.grad: Tensor | None = None
+        self.op_node = tp.LeafNode()
+        self.is_leaf = True
 
     @property
     def allow_grad(self) -> py_bool:
@@ -104,20 +102,20 @@ class Tensor:
         cleanup_mode: Literal["keep", "prune"] = "prune",
         allow_higher_order: py_bool = False,
     ):
-        accumulate(
+        ad.grad(
             self,
             retain_grads=retain_grads,
             cleanup_mode=cleanup_mode,
             allow_higher_order=allow_higher_order,
+            reset_grads=True,
+            in_place=True,
         )
 
     def prune(self):
-        node = self.op_node
-
-        if node is None or self.graph_refs > 0:
+        if self.is_leaf or self.graph_refs > 0:
             return
 
-        for child in node.tensor_inputs:
+        for child in self.op_node.tensor_inputs:
             child.graph_refs -= 1
 
         if self.graph_refs == 0:
@@ -125,7 +123,8 @@ class Tensor:
 
     # remove our subgraph from the whole graph
     def wipe(self):
-        self.op_node = None
+        self.op_node = tp.LeafNode()
+        self.is_leaf = True
 
     # returns a view that does not have gradient history
     def detach(self, allow_grad: py_bool = False) -> Tensor:
@@ -140,7 +139,7 @@ class Tensor:
     def astype(self, dtype: mdt.dtype):
         return md.astype(self, dtype)
 
-    def transpose(self, axes: Optional[Union[int, Sequence[int]]] = None):
+    def transpose(self, axes: int | Sequence[int] | None = None):
         return md.transpose(self, axes=axes)
 
     def item(self) -> Any:
@@ -153,7 +152,7 @@ class Tensor:
 
     def sum(
         self,
-        axis: Optional[Union[int, Sequence[int]]] = None,
+        axis: int | Sequence[int] | None = None,
         keepdims: py_bool = False,
     ) -> Tensor:
         return md.sum(self, axis=axis, keepdims=keepdims)
@@ -163,12 +162,12 @@ class Tensor:
 
     def clip(
         self,
-        a_min: Optional[Union[float, int]] = None,
-        a_max: Optional[Union[float, int]] = None,
+        a_min: float | int | None = None,
+        a_max: float | int | None = None,
     ) -> Tensor:
         return md.clip(self, a_min=a_min, a_max=a_max)
 
-    def reshape(self, shape: Union[int, Sequence[int]]) -> Tensor:
+    def reshape(self, shape: int | Sequence[int]) -> Tensor:
         return md.reshape(self, shape)
 
     def dot(self, other: mdt.TensorLike) -> Tensor:
@@ -187,7 +186,7 @@ class Tensor:
         # graphed means we are used in a gradient-tracked computation.
         # this means either there is some portion of the graph referencing us
         # or we are referencing some portion of the graph
-        graphed = self.graph_refs > 0 or self.op_node is not None
+        graphed = self.graph_refs > 0 or not self.is_leaf
         return self._allow_grad and md.grad_allowed_() and graphed
 
     def _validate_mutation(self):
@@ -358,8 +357,8 @@ class Tensor:
 
     def __array__(
         self,
-        dtype: Optional[mdt.dtype] = None,
-        copy: Optional[py_bool] = None,
+        dtype: mdt.dtype | None = None,
+        copy: py_bool | None = None,
     ) -> ndarray:
         return current_backend.array(self._data, dtype=dtype, copy=copy)
 
@@ -379,3 +378,6 @@ class TensorIterator:
         item = self.data[self.index]
         self.index += 1
         return item
+
+
+__all__ = ["Tensor", "TensorIterator"]

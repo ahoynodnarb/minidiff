@@ -4,7 +4,7 @@ from builtins import bool as py_bool
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Dict, Optional, Sequence, Tuple, Union
+    from typing import Any, Callable, Dict, Sequence, Tuple
 
     import cupy.typing as cpt
 
@@ -97,7 +97,7 @@ class cupy_backend(backend.Backend):
     equal = cp.equal
 
     @staticmethod
-    def expand_dims(a: cp.array, axis: Union[int, Sequence[int]]) -> cp.array:
+    def expand_dims(a: cp.array, axis: int | Sequence[int]) -> cp.array:
         return cp.expand_dims(a, tuple(axis))
 
     # expand_dims = cp.expand_dims
@@ -157,7 +157,7 @@ class cupy_backend(backend.Backend):
     # https://github.com/cupy/cupy/blob/main/cupy/lib/_shape_base.py#L182
     @staticmethod
     def put_along_axis(
-        arr: cp.ndarray, indices: cp.ndarray, values: cpt.ArrayLike, axis: Optional[int]
+        arr: cp.ndarray, indices: cp.ndarray, values: cpt.ArrayLike, axis: int | None
     ):
         if axis is None:
             if indices.ndim != 1:
@@ -222,8 +222,8 @@ class cupy_backend(backend.Backend):
     @staticmethod
     def array(
         data: cp.ndarray,
-        dtype: Optional[cp.dtype] = None,
-        copy: Optional[py_bool] = None,
+        dtype: cp.dtype | None = None,
+        copy: py_bool | None = None,
     ) -> cp.ndarray:
         if dtype != data.dtype:
             if not copy:
