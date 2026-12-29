@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from builtins import bool as py_bool
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, Self
 
 from numpy import ndarray
 
@@ -12,7 +12,8 @@ from minidiff.backend import current_backend
 from minidiff.utils import try_unwrap
 
 if TYPE_CHECKING:
-    from typing import Any, Dict, Literal, Sequence, Tuple
+    from collections.abc import Sequence
+    from typing import Any, Literal
 
     import minidiff.typing as mdt
 
@@ -27,7 +28,7 @@ if TYPE_CHECKING:
 class Tensor:
     def __init__(
         self,
-        data: int | float | mdt.BackendTensor | None,
+        data: float | mdt.BackendTensor | None,
         allow_grad: py_bool = False,
         dtype: mdt.dtype | None = None,
     ):
@@ -78,7 +79,7 @@ class Tensor:
         return md.transpose(self)
 
     @property
-    def shape(self) -> Tuple[int, ...]:
+    def shape(self) -> tuple[int, ...]:
         return current_backend.tensor_shape(self._data)
 
     @property
@@ -162,8 +163,8 @@ class Tensor:
 
     def clip(
         self,
-        a_min: float | int | None = None,
-        a_max: float | int | None = None,
+        a_min: float | None = None,
+        a_max: float | None = None,
     ) -> Tensor:
         return md.clip(self, a_min=a_min, a_max=a_max)
 
@@ -198,7 +199,7 @@ class Tensor:
     def __mod__(self, other: mdt.TensorLike) -> Tensor:
         return md.mod(self, other)
 
-    def __imod__(self, other: mdt.TensorLike) -> Tensor:
+    def __imod__(self, other: mdt.TensorLike) -> Self:
         self._validate_mutation()
 
         self._data %= try_unwrap(other)
@@ -208,7 +209,7 @@ class Tensor:
     def __matmul__(self, other: Tensor) -> Tensor:
         return md.matmul(self, other)
 
-    def __imatmul__(self, other: Tensor) -> Tensor:
+    def __imatmul__(self, other: Tensor) -> Self:
         self._validate_mutation()
 
         self._data @= other._data
@@ -221,7 +222,7 @@ class Tensor:
     def __radd__(self, other: mdt.TensorLike) -> Tensor:
         return md.add(other, self)
 
-    def __iadd__(self, other: mdt.TensorLike) -> Tensor:
+    def __iadd__(self, other: mdt.TensorLike) -> Self:
         self._validate_mutation()
 
         self._data += try_unwrap(other)
@@ -234,7 +235,7 @@ class Tensor:
     def __rsub__(self, other: mdt.TensorLike) -> Tensor:
         return md.subtract(other, self)
 
-    def __isub__(self, other: mdt.TensorLike) -> Tensor:
+    def __isub__(self, other: mdt.TensorLike) -> Self:
         self._validate_mutation()
 
         self._data -= try_unwrap(other)
@@ -247,7 +248,7 @@ class Tensor:
     def __rmul__(self, other: mdt.TensorLike) -> Tensor:
         return md.multiply(other, self)
 
-    def __imul__(self, other: mdt.TensorLike) -> Tensor:
+    def __imul__(self, other: mdt.TensorLike) -> Self:
         self._validate_mutation()
 
         self._data *= try_unwrap(other)
@@ -260,7 +261,7 @@ class Tensor:
     def __rtruediv__(self, other: mdt.TensorLike) -> Tensor:
         return md.true_divide(other, self)
 
-    def __itruediv__(self, other: mdt.TensorLike) -> Tensor:
+    def __itruediv__(self, other: mdt.TensorLike) -> Self:
         self._validate_mutation()
 
         self._data /= try_unwrap(other)
@@ -273,7 +274,7 @@ class Tensor:
     def __rfloordiv__(self, other: mdt.TensorLike) -> Tensor:
         return md.floor_divide(other, self)
 
-    def __ifloordiv__(self, other: mdt.TensorLike) -> Tensor:
+    def __ifloordiv__(self, other: mdt.TensorLike) -> Self:
         self._validate_mutation()
 
         self._data //= try_unwrap(other)
@@ -286,7 +287,7 @@ class Tensor:
     def __rpow__(self, other: mdt.TensorLike) -> Tensor:
         return md.power(other, self)
 
-    def __ipow__(self, other: mdt.TensorLike) -> Tensor:
+    def __ipow__(self, other: mdt.TensorLike) -> Self:
         self._validate_mutation()
 
         self._data **= try_unwrap(other)
@@ -352,7 +353,7 @@ class Tensor:
 
     # numpy array specification requirements:
     @property
-    def __array_interface__(self) -> Dict[str, Any]:
+    def __array_interface__(self) -> dict[str, Any]:
         return current_backend.array_interface(self._data)
 
     def __array__(

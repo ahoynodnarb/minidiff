@@ -6,12 +6,13 @@ from math import prod as py_prod
 from typing import TYPE_CHECKING
 
 import minidiff as md
-import minidiff.ops.wrapping as wrapping
 from minidiff.backend import current_backend
+from minidiff.ops import wrapping
 from minidiff.utils import try_unwrap
 
 if TYPE_CHECKING:
-    from typing import Any, List, Sequence, Tuple
+    from collections.abc import Sequence
+    from typing import Any
 
     import minidiff.typing as mdt
 
@@ -19,7 +20,7 @@ if TYPE_CHECKING:
 def squeeze_grad(
     a: md.Tensor,
     grad: md.Tensor,
-    axis: int | Tuple[int] | None = None,
+    axis: int | tuple[int] | None = None,
     **kwargs,
 ) -> md.Tensor:
     if axis is None:
@@ -33,7 +34,7 @@ def tensordot_grad_x(
     x: md.Tensor,
     y: md.Tensor,
     grad: md.Tensor,
-    axes: int | Sequence[Tuple[int, ...]] = 2,
+    axes: int | Sequence[tuple[int, ...]] = 2,
 ) -> md.Tensor:
     if isinstance(axes, int):
         axes_x = tuple(range(x.ndim - axes, x.ndim))
@@ -68,7 +69,7 @@ def tensordot_grad_y(
     x: md.Tensor,
     y: md.Tensor,
     grad: md.Tensor,
-    axes: int | Sequence[Tuple[int, ...]] = 2,
+    axes: int | Sequence[tuple[int, ...]] = 2,
 ) -> md.Tensor:
     if isinstance(axes, int):
         axes_x = tuple(range(x.ndim - axes, x.ndim))
@@ -102,7 +103,7 @@ def tensordot_grad_y(
 def max_grad(
     x: md.Tensor,
     grad: md.Tensor,
-    axis: int | Tuple[int] | None = None,
+    axis: int | tuple[int] | None = None,
     **kwargs,
 ) -> md.Tensor:
     if axis is None:
@@ -121,7 +122,7 @@ def max_grad(
 def min_grad(
     x: md.Tensor,
     grad: md.Tensor,
-    axis: int | Tuple[int] | None = None,
+    axis: int | tuple[int] | None = None,
     **kwargs,
 ) -> md.Tensor:
     min_indices = argmin(x, axis=axis, keepdims=True)
@@ -134,7 +135,7 @@ def min_grad(
 def prod_grad(
     x: md.Tensor,
     grad: md.Tensor,
-    axis: int | Tuple[int] | None = None,
+    axis: int | tuple[int] | None = None,
     **kwargs,
 ) -> md.Tensor:
     if axis == ():
@@ -146,7 +147,7 @@ def prod_grad(
 
 
 def transpose_grad(
-    x: md.Tensor, grad: md.Tensor, axes: int | Tuple[int] | None = None
+    x: md.Tensor, grad: md.Tensor, axes: int | tuple[int] | None = None
 ) -> md.Tensor:
     if axes is None:
         return transpose(grad)
@@ -196,7 +197,7 @@ def getitem_grad(x: md.Tensor, key: Any, grad: md.Tensor) -> md.Tensor:
 def mean_grad(
     x: md.Tensor,
     grad: md.Tensor,
-    axis: int | Tuple[int] | None = None,
+    axis: int | tuple[int] | None = None,
     **kwargs,
 ) -> md.Tensor:
     if axis is None:
@@ -213,7 +214,7 @@ def mean_grad(
 def std_grad(
     x: md.Tensor,
     grad: md.Tensor,
-    axis: int | Tuple[int] | None = None,
+    axis: int | tuple[int] | None = None,
     **kwargs,
 ) -> md.Tensor:
     if axis is None:
@@ -228,7 +229,7 @@ def std_grad(
 def sum_grad(
     x: md.Tensor,
     grad: md.Tensor,
-    axis: int | Tuple[int] | None = None,
+    axis: int | tuple[int] | None = None,
     **kwargs,
 ) -> md.Tensor:
     if isinstance(axis, int):
@@ -618,7 +619,7 @@ def index_add(
     current_backend.index_add(a, indices, b)
 
 
-def isin(element: mdt.TensorLike, test_elements: List[mdt.TensorLike]) -> py_bool:
+def isin(element: mdt.TensorLike, test_elements: list[mdt.TensorLike]) -> py_bool:
     element = try_unwrap(element)
     test_elements = try_unwrap(test_elements)
 
@@ -705,7 +706,7 @@ def tile(
     return md.Tensor(current_backend.tile(A, reps), allow_grad=allow_grad)
 
 
-def arange(*args: int | float, allow_grad: py_bool = False) -> md.Tensor:
+def arange(*args: float, allow_grad: py_bool = False) -> md.Tensor:
     return md.Tensor(current_backend.arange(*args), allow_grad=allow_grad)
 
 
@@ -764,7 +765,7 @@ def randn(*dims: int | None, allow_grad: py_bool = False) -> md.Tensor:
 def binomial(
     n: int | md.Tensor[int],
     p: float | md.Tensor[float],
-    size: Tuple[int] | None = None,
+    size: tuple[int] | None = None,
     allow_grad: py_bool = False,
 ) -> md.Tensor:
     n = try_unwrap(n)
@@ -819,98 +820,98 @@ newaxis = None
 
 
 __all__ = [
-    "absolute",
     "abs",
+    "absolute",
+    "add",
     "all",
     "any",
+    "arange",
     "argmax",
     "argmin",
     "argwhere",
+    "astype",
     "atleast_1d",
     "atleast_2d",
     "atleast_3d",
+    "binomial",
+    "broadcast_to",
     "ceil",
+    "choice",
+    "clip",
+    "concatenate",
     "copy",
     "cos",
     "cosh",
+    "dot",
+    "dtypes",
+    "equal",
     "exp",
+    "expand_dims",
     "flatten",
     "flip",
     "floor",
-    "invert",
-    "log",
-    "logical_not",
-    "max",
-    "min",
-    "mean",
-    "prod",
-    "ravel",
-    "sign",
-    "sin",
-    "sinh",
-    "sqrt",
-    "square",
-    "squeeze",
-    "std",
-    "sum",
-    "tan",
-    "tanh",
-    "transpose",
-    "add",
-    "astype",
-    "broadcast_to",
-    "dot",
-    "equal",
-    "expand_dims",
     "floor_divide",
+    "full",
+    "full_like",
     "getitem",
     "greater",
     "greater_equal",
+    "index_add",
+    "invert",
+    "isin",
     "less",
     "less_equal",
+    "load",
+    "log",
     "logical_and",
+    "logical_not",
     "logical_or",
     "logical_xor",
     "matmul",
+    "max",
+    "mean",
+    "min",
     "mod",
     "multiply",
+    "newaxis",
     "not_equal",
-    "power",
-    "reshape",
-    "subtract",
-    "tensordot",
-    "true_divide",
-    "unbroadcast",
-    "clip",
-    "swapaxes",
-    "where",
-    "ones_like",
     "ones",
-    "zeros_like",
-    "zeros",
-    "full_like",
-    "full",
-    "concatenate",
-    "index_add",
-    "isin",
-    "unravel_index",
-    "vmap",
-    "take_along_axis",
+    "ones_like",
+    "permutation",
+    "power",
+    "prod",
     "put_along_axis",
-    "repeat",
-    "tile",
-    "arange",
-    "stack",
-    "save",
-    "load",
-    "choice",
     "rand",
     "randint",
     "randn",
-    "binomial",
-    "permutation",
+    "ravel",
+    "repeat",
+    "reshape",
+    "save",
     "shuffle",
+    "sign",
+    "sin",
+    "sinh",
     "split",
-    "dtypes",
-    "newaxis",
+    "sqrt",
+    "square",
+    "squeeze",
+    "stack",
+    "std",
+    "subtract",
+    "sum",
+    "swapaxes",
+    "take_along_axis",
+    "tan",
+    "tanh",
+    "tensordot",
+    "tile",
+    "transpose",
+    "true_divide",
+    "unbroadcast",
+    "unravel_index",
+    "vmap",
+    "where",
+    "zeros",
+    "zeros_like",
 ]

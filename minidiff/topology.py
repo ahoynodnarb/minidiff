@@ -1,12 +1,12 @@
 from __future__ import annotations
 
-import weakref
 from typing import TYPE_CHECKING
 
 import minidiff as md
 
 if TYPE_CHECKING:
-    from typing import Any, Dict, Sequence
+    from collections.abc import Sequence
+    from typing import Any
 
     import minidiff.typing as mdt
 
@@ -17,7 +17,7 @@ class OpNode:
         self,
         grad_functions: Sequence[mdt.GenericOpGrad | None],
         op_inputs: Sequence[Any],
-        op_kwargs: Dict[str, Any] | None = None,
+        op_kwargs: dict[str, Any] | None = None,
         op_name: str | None = None,
         propagate_kwargs: bool = False,
     ):

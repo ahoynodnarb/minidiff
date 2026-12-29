@@ -5,12 +5,12 @@ from typing import TYPE_CHECKING
 import minidiff as md
 
 if TYPE_CHECKING:
-    from typing import List, Literal, Set, Tuple
+    from typing import Literal
 
 
 # this accumulates gradients for the input tensors through chain rule (reverse-mode)
 def _update_grads(
-    tensor: md.Tensor, in_place: bool = False, included_ids: Set[int] | None = None
+    tensor: md.Tensor, in_place: bool = False, included_ids: set[int] | None = None
 ):
     # don't use no_grad() here because we are assuming gradients already don't track their gradients,
     # and if they do, they may be doing higher-order partial derivatives
@@ -51,7 +51,7 @@ def _update_grads(
 # remember to remove from children when pruning
 
 
-def _unpruned_body(tensor: md.Tensor, *prune: md.Tensor) -> Set[md.Tensor]:
+def _unpruned_body(tensor: md.Tensor, *prune: md.Tensor) -> set[md.Tensor]:
     included = set()
     stack = list(prune)
     while stack:
@@ -68,7 +68,7 @@ def _unpruned_body(tensor: md.Tensor, *prune: md.Tensor) -> Set[md.Tensor]:
     return included
 
 
-def _pruned_ids(tensor: md.Tensor, *prune: md.Tensor) -> Set[int]:
+def _pruned_ids(tensor: md.Tensor, *prune: md.Tensor) -> set[int]:
     included = set()
     stack = list(prune)
     while stack:
@@ -88,7 +88,7 @@ def _pruned_ids(tensor: md.Tensor, *prune: md.Tensor) -> Set[int]:
     return included
 
 
-def _toposort(tensor: md.Tensor, included: Set[int] | None) -> List[md.Tensor]:
+def _toposort(tensor: md.Tensor, included: set[int] | None) -> list[md.Tensor]:
     stack = [tensor]
     postorder = []
     while stack:
@@ -113,7 +113,7 @@ def _toposort(tensor: md.Tensor, included: Set[int] | None) -> List[md.Tensor]:
     return topo
 
 
-def _toposort_orig(tensor: md.Tensor, *prune: md.Tensor) -> List[md.Tensor]:
+def _toposort_orig(tensor: md.Tensor, *prune: md.Tensor) -> list[md.Tensor]:
     included = _unpruned_body(*prune) if prune else set()
     print(f"(orig) {included=}")
 
@@ -148,13 +148,13 @@ def grad(
     allow_higher_order: bool = False,
     reset_grads: bool = False,
     in_place: bool = False,
-) -> Tuple[md.Tensor]:
+) -> tuple[md.Tensor]:
     if cleanup_mode not in ["keep", "prune"]:
         raise ValueError(f"Cleanup mode not recognized ({cleanup_mode})")
 
     if not tensor.allow_grad:
         raise ValueError(
-            f"Cannot accumulate gradients on a tensor with gradient tracking disabled"
+            "Cannot accumulate gradients on a tensor with gradient tracking disabled"
         )
 
     included_ids = _pruned_ids(tensor, *wrt) if wrt else None

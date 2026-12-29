@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import weakref
 from typing import TYPE_CHECKING
 
 import minidiff as md
@@ -8,7 +7,8 @@ from minidiff.topology import OpNode
 from minidiff.utils import try_unwrap
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, ParamSpec, Sequence, Type
+    from collections.abc import Callable, Sequence
+    from typing import Any, ParamSpec
 
     P = ParamSpec("P")
 
@@ -241,17 +241,17 @@ def create_ternary_op_func(
 
 
 __all__ = [
-    "OpClass",
-    "UnaryOpClass",
     "BinaryOpClass",
+    "OpClass",
     "TernaryOpClass",
-    "op_func",
-    "unary_op_func",
-    "binary_op_func",
-    "ternary_op_func",
+    "UnaryOpClass",
     "as_minidiff",
-    "create_op_func",
-    "create_unary_op_func",
+    "binary_op_func",
     "create_binary_op_func",
+    "create_op_func",
     "create_ternary_op_func",
+    "create_unary_op_func",
+    "op_func",
+    "ternary_op_func",
+    "unary_op_func",
 ]

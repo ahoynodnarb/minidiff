@@ -9,14 +9,15 @@ from numpy import ndindex
 import minidiff as md
 
 if TYPE_CHECKING:
-    from typing import Any, Dict, List, Sequence, Tuple
+    from collections.abc import Sequence
+    from typing import Any
 
     import minidiff.typing as mdt
 
 
 def draw_tensor_op_graph(
     root: md.Tensor,
-    tensor_names: Dict[int, str] | None = None,
+    tensor_names: dict[int, str] | None = None,
     graph: graphviz.Graph | None = None,
     insert_intermediates: bool = False,
     **kwargs,
@@ -102,7 +103,7 @@ def calculate_finite_differences(
     func: mdt.GenericOp,
     h: float = 1e-7,
     exclude: Sequence[md.Tensor] | None = None,
-) -> List[md.Tensor]:
+) -> list[md.Tensor]:
     manual_gradients = []
     if exclude is None:
         exclude = []
@@ -123,8 +124,8 @@ def calculate_finite_differences(
             left_args = input_tensors[:i]
             right_args = input_tensors[i + 1 :]
 
-            def f(shifted):
-                return func(*left_args, shifted, *right_args)
+            def f(shifted, l=left_args, r=right_args):
+                return func(*l, shifted, *r)
 
             vmapped_func = md.vmap(f)
 
@@ -161,7 +162,7 @@ def compute_grads(
     func: mdt.GenericOp,
     h: float = 1e-7,
     exclude: Sequence[md.Tensor] | None = None,
-) -> Tuple[List[md.Tensor], List[md.Tensor]]:
+) -> tuple[list[md.Tensor], list[md.Tensor]]:
     if exclude is None:
         exclude = []
 

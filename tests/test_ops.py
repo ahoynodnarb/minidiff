@@ -10,12 +10,13 @@ from minidiff.backend import current_backend
 from minidiff.utils import compute_grads
 
 if TYPE_CHECKING:
-    from typing import Any, Dict, Sequence, Tuple
+    from collections.abc import Sequence
+    from typing import Any
 
     import minidiff.typing as mdt
 
 
-def filter_nan(a: np.ndarray, b: np.ndarray) -> Tuple[np.ndarray, np.ndarray]:
+def filter_nan(a: np.ndarray, b: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     condition = np.isnan(a) | np.isnan(b)
     a = np.where(condition, 0, a)
     b = np.where(condition, 0, b)
@@ -26,7 +27,7 @@ def perform_test(
     func: mdt.GenericFunc,
     backend_func: mdt.GenericFunc,
     args: Sequence[Any],
-    kwargs: Dict[str, Any],
+    kwargs: dict[str, Any],
     forward_rtol: float = 1e-03,
     forward_atol: float = 1e-04,
     backward_rtol: float = 1e-03,

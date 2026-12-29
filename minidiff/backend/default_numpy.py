@@ -4,11 +4,12 @@ from builtins import bool as py_bool
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Dict, Tuple
+    from collections.abc import Callable
+    from typing import Any
 
 import numpy as np
 
-import minidiff.backend as backend
+from minidiff import backend
 
 
 class numpy_backend(backend.Backend):
@@ -139,7 +140,7 @@ class numpy_backend(backend.Backend):
 
     # tensor properties
     @staticmethod
-    def tensor_shape(data: np.ndarray) -> Tuple[int, ...]:
+    def tensor_shape(data: np.ndarray) -> tuple[int, ...]:
         return data.shape
 
     @staticmethod
@@ -167,7 +168,7 @@ class numpy_backend(backend.Backend):
         return data.__len__()
 
     @staticmethod
-    def array_interface(data: np.ndarray) -> Dict[str, Any]:
+    def array_interface(data: np.ndarray) -> dict[str, Any]:
         return data.__array_interface__
 
     @staticmethod

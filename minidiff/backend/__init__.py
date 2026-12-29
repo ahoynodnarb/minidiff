@@ -6,7 +6,8 @@ from typing import TYPE_CHECKING, Protocol, runtime_checkable
 
 if TYPE_CHECKING:
     from builtins import bool as py_bool
-    from typing import Any, Callable, List, Sequence, Tuple
+    from collections.abc import Callable, Sequence
+    from typing import Any
 
     import numpy as np
 
@@ -65,10 +66,10 @@ def _attempt_backend_import():
         try:
             set_backend(module_name, silent=True)
             return
-        except:
+        except ModuleNotFoundError:
             continue
 
-    raise Exception("could not find a suitable backend")
+    raise ModuleNotFoundError("could not find a suitable backend")
 
 
 @runtime_checkable
@@ -192,8 +193,8 @@ class Backend(Protocol):
     ) -> mdt.BackendTensor: ...
 
     def add(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def astype(x: mdt.BackendTensor, type: mdt.dtype) -> mdt.BackendTensor: ...
@@ -203,13 +204,13 @@ class Backend(Protocol):
     ) -> mdt.BackendTensor: ...
 
     def dot(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def equal(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def expand_dims(
@@ -217,67 +218,67 @@ class Backend(Protocol):
     ) -> mdt.BackendTensor: ...
 
     def floor_divide(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def getitem(x: mdt.BackendTensor, index: Any) -> mdt.BackendTensor: ...
 
     def greater(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def greater_equal(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def less(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def less_equal(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def logical_and(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def logical_or(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def logical_xor(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def matmul(x: mdt.BackendTensor, y: mdt.BackendTensor) -> mdt.BackendTensor: ...
 
     def mod(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def multiply(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def not_equal(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def power(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def reshape(
@@ -285,15 +286,15 @@ class Backend(Protocol):
     ) -> mdt.BackendTensor: ...
 
     def subtract(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def tensordot(x: mdt.BackendTensor, y: mdt.BackendTensor) -> mdt.BackendTensor: ...
 
     def true_divide(
-        x: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def unbroadcast(
@@ -302,20 +303,20 @@ class Backend(Protocol):
 
     def clip(
         x: mdt.BackendTensor,
-        a_min: int | float | mdt.BackendTensor | None,
-        a_max: int | float | mdt.BackendTensor | None,
+        a_min: float | mdt.BackendTensor | None,
+        a_max: float | mdt.BackendTensor | None,
     ) -> mdt.BackendTensor: ...
 
     def swapaxes(x: mdt.BackendTensor, axis1: int, axis2: int) -> mdt.BackendTensor: ...
 
     def where(
-        condition: int | float | mdt.BackendTensor,
-        y: int | float | mdt.BackendTensor,
-        z: int | float | mdt.BackendTensor,
+        condition: float | mdt.BackendTensor,
+        y: float | mdt.BackendTensor,
+        z: float | mdt.BackendTensor,
     ) -> mdt.BackendTensor: ...
 
     def ones_like(
-        a: int | float | mdt.BackendTensor, allow_grad: py_bool = False
+        a: float | mdt.BackendTensor, allow_grad: py_bool = False
     ) -> mdt.BackendTensor: ...
 
     def ones(
@@ -323,7 +324,7 @@ class Backend(Protocol):
     ) -> mdt.BackendTensor: ...
 
     def zeros_like(
-        a: int | float | mdt.BackendTensor, allow_grad: py_bool = False
+        a: float | mdt.BackendTensor, allow_grad: py_bool = False
     ) -> mdt.BackendTensor: ...
 
     def zeros(
@@ -332,7 +333,7 @@ class Backend(Protocol):
 
     def full_like(
         a: mdt.BackendTensor,
-        x: int | float | mdt.BackendTensor,
+        x: float | mdt.BackendTensor,
         allow_grad: py_bool = False,
     ) -> mdt.BackendTensor: ...
 
@@ -347,18 +348,18 @@ class Backend(Protocol):
     ) -> mdt.BackendTensor: ...
 
     def index_add(
-        a: int | float | mdt.BackendTensor,
-        indices: int | float | mdt.BackendTensor,
-        b: int | float | mdt.BackendTensor | None = None,
+        a: float | mdt.BackendTensor,
+        indices: float | mdt.BackendTensor,
+        b: float | mdt.BackendTensor | None = None,
     ): ...
 
     def isin(
-        element: int | float | mdt.BackendTensor,
-        test_elements: List[int | float | mdt.BackendTensor],
+        element: float | mdt.BackendTensor,
+        test_elements: list[int | float | mdt.BackendTensor],
     ) -> mdt.BackendTensor: ...
 
     def unravel_index(
-        indices: int | float | mdt.BackendTensor,
+        indices: float | mdt.BackendTensor,
         shape: Sequence[int],
         allow_grad: py_bool = False,
     ) -> mdt.BackendTensor: ...
@@ -377,26 +378,24 @@ class Backend(Protocol):
     def put_along_axis(
         arr: mdt.BackendTensor,
         indices: mdt.BackendTensor,
-        values: int | float | mdt.BackendTensor,
+        values: float | mdt.BackendTensor,
         axis: int | None,
     ): ...
 
     def repeat(
-        a: int | float | mdt.BackendTensor,
+        a: float | mdt.BackendTensor,
         repeats: int | Sequence[int],
         allow_grad: py_bool = False,
         axis: int | None = None,
     ) -> mdt.BackendTensor: ...
 
     def tile(
-        A: int | float | mdt.BackendTensor,
-        reps: int | float | mdt.BackendTensor,
+        A: float | mdt.BackendTensor,
+        reps: float | mdt.BackendTensor,
         allow_grad: py_bool = False,
     ) -> mdt.BackendTensor: ...
 
-    def arange(
-        *args: int | float, allow_grad: py_bool = False
-    ) -> mdt.BackendTensor: ...
+    def arange(*args: float, allow_grad: py_bool = False) -> mdt.BackendTensor: ...
 
     def stack(
         arrays: Sequence[mdt.BackendTensor],
@@ -404,36 +403,32 @@ class Backend(Protocol):
         allow_grad: py_bool = False,
     ) -> mdt.BackendTensor: ...
 
-    def save(file, arr: int | float | mdt.BackendTensor): ...
+    def save(file, arr: float | mdt.BackendTensor): ...
 
     def load(file, allow_grad: py_bool = False) -> mdt.BackendTensor: ...
 
     def choice(
-        a: int | float | mdt.BackendTensor,
+        a: float | mdt.BackendTensor,
         size: int | Sequence[int] | None = None,
         replace: py_bool = True,
-        p: int | float | mdt.BackendTensor | None = None,
+        p: float | mdt.BackendTensor | None = None,
     ) -> mdt.BackendTensor: ...
 
-    def rand(
-        *dims: int | None, allow_grad: py_bool = False
-    ) -> mdt.BackendTensor: ...
+    def rand(*dims: int | None, allow_grad: py_bool = False) -> mdt.BackendTensor: ...
 
     def randint(
-        low: int | float | mdt.BackendTensor,
-        high: int | float | mdt.BackendTensor | None = None,
+        low: float | mdt.BackendTensor,
+        high: float | mdt.BackendTensor | None = None,
         size: int | Sequence[int] | None = None,
         allow_grad: py_bool = False,
     ) -> mdt.BackendTensor: ...
 
-    def randn(
-        *dims: int | None, allow_grad: py_bool = False
-    ) -> mdt.BackendTensor: ...
+    def randn(*dims: int | None, allow_grad: py_bool = False) -> mdt.BackendTensor: ...
 
     def binomial(
         n: int | mdt.BackendTensor[int],
         p: float | mdt.BackendTensor[float],
-        size: Tuple[int] | None = None,
+        size: tuple[int] | None = None,
         allow_grad: py_bool = False,
     ) -> mdt.BackendTensor: ...
 
@@ -450,7 +445,7 @@ class Backend(Protocol):
         allow_grad: py_bool = False,
     ) -> mdt.BackendTensor: ...
 
-    def tensor_shape(data: mdt.BackendTensor) -> Tuple[int, ...]: ...
+    def tensor_shape(data: mdt.BackendTensor) -> tuple[int, ...]: ...
 
     def tensor_size(data: mdt.BackendTensor) -> int: ...
 

@@ -4,14 +4,14 @@ from builtins import bool as py_bool
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Dict, Sequence, Tuple
+    from collections.abc import Callable, Sequence
+    from typing import Any
 
-    import cupy.typing as cpt
+    from cupy import typing as cpt
 
 from cupy.lib._shape_base import internal
 
-import minidiff.backend as backend
-import minidiff.backend.default_cupy as cp
+from minidiff import backend
 
 
 # https://github.com/cupy/cupy/blob/main/cupy/lib/_shape_base.py#L156
@@ -188,7 +188,7 @@ class cupy_backend(backend.Backend):
 
     # tensor properties
     @staticmethod
-    def tensor_shape(data: cp.ndarray) -> Tuple[int, ...]:
+    def tensor_shape(data: cp.ndarray) -> tuple[int, ...]:
         return data.shape
 
     @staticmethod
@@ -216,7 +216,7 @@ class cupy_backend(backend.Backend):
         return data.__len__()
 
     @staticmethod
-    def array_interface(data: cp.ndarray) -> Dict[str, Any]:
+    def array_interface(data: cp.ndarray) -> dict[str, Any]:
         return data.__array_interface__
 
     @staticmethod

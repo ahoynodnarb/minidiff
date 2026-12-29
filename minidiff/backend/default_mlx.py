@@ -5,12 +5,13 @@ from builtins import bool as py_bool
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
-    from typing import Any, Callable, Dict, Sequence, Tuple
+    from collections.abc import Callable, Sequence
+    from typing import Any
 
-import mlx.core as mx
 import numpy as np
+from mlx import core as mx
 
-import minidiff.backend as backend
+from minidiff import backend
 
 
 class mlx_backend(backend.Backend):
@@ -277,9 +278,7 @@ class mlx_backend(backend.Backend):
         return mx.random.normal(dims)
 
     @staticmethod
-    def binomial(
-        n: int, p: float, size: int | Tuple[int, ...] | None
-    ) -> mx.array:
+    def binomial(n: int, p: float, size: int | tuple[int, ...] | None) -> mx.array:
         if size is None:
             return mx.sum(mx.random.uniform(shape=(n,)) < p)
         if isinstance(size, int):
@@ -298,7 +297,7 @@ class mlx_backend(backend.Backend):
 
     # tensor properties
     @staticmethod
-    def tensor_shape(data: mx.array) -> Tuple[int, ...]:
+    def tensor_shape(data: mx.array) -> tuple[int, ...]:
         return data.shape
 
     @staticmethod
@@ -326,7 +325,7 @@ class mlx_backend(backend.Backend):
         return data.__len__()
 
     @staticmethod
-    def array_interface(data: mx.array) -> Dict[str, Any]:
+    def array_interface(data: mx.array) -> dict[str, Any]:
         return data.__array_interface__
 
     @staticmethod
