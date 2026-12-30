@@ -168,10 +168,8 @@ def create_op_func(
             )
             output.is_leaf = False
 
-            # out_id, out_ref = id(output), weakref.ref(output)
             for t in output.op_node.tensor_inputs:
-                t.op_node.child_nodes.append(output)
-                # t.op_node.child_nodes[out_id] = out_ref
+                t.op_node.child_nodes[id(output)] = output
 
         return output
 
@@ -181,7 +179,6 @@ def create_op_func(
     return minidiff_func
 
 
-# single argument
 def create_unary_op_func(
     forward_func: Callable[P, md.Tensor],
     grad: mdt.UnaryOpGrad | None = None,
@@ -199,7 +196,6 @@ def create_unary_op_func(
     )
 
 
-# two arguments
 def create_binary_op_func(
     forward_func: Callable[P, md.Tensor],
     grad_x: mdt.BinaryOpGrad | None = None,
@@ -219,7 +215,6 @@ def create_binary_op_func(
     )
 
 
-# three arguments
 def create_ternary_op_func(
     forward_func: Callable[P, md.Tensor],
     grad_x: mdt.TernaryOpGrad | None = None,

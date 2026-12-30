@@ -51,25 +51,11 @@ def _update_grads(
 # remember to remove from children when pruning
 
 
-def _unpruned_body(tensor: md.Tensor, *prune: md.Tensor) -> set[md.Tensor]:
+def _process_graph(
+    tensor: md.Tensor, *prune: md.Tensor
+) -> tuple[tuple[md.Tensor, ...], set[int]]:
     included = set()
-    stack = list(prune)
-    while stack:
-        top = stack.pop()
-        if top is tensor:
-            continue
-
-        for parent in top.op_node.parent_nodes:
-            if id(parent) in included:
-                continue
-            included.add(id(parent))
-            stack.append(parent)
-
-    return included
-
-
-def _pruned_ids(tensor: md.Tensor, *prune: md.Tensor) -> set[int]:
-    included = set()
+    highest_ids = {id(t) for t in prune}
     stack = list(prune)
     while stack:
         top = stack.pop()
@@ -77,15 +63,16 @@ def _pruned_ids(tensor: md.Tensor, *prune: md.Tensor) -> set[int]:
         if top is tensor:
             continue
 
-        # for child_id, child in top.op_node.child_nodes.items():
-        for child in top.op_node.child_nodes:
-            child_id = id(child)
+        for child_id, child in top.op_node.child_nodes.items():
+            # if a child tensor is in prune, then obviously it can't be at the highest level depth
+            highest_ids.discard(child_id)
             if child_id in included:
                 continue
             stack.append(child)
-            # stack.append(child())
 
-    return included
+    prune_highest = tuple(t for t in prune if id(t) in highest_ids)
+
+    return prune_highest, included
 
 
 def _toposort(tensor: md.Tensor, included: set[int] | None) -> list[md.Tensor]:
@@ -93,47 +80,14 @@ def _toposort(tensor: md.Tensor, included: set[int] | None) -> list[md.Tensor]:
     postorder = []
     while stack:
         top = stack.pop()
-        # if included is None or id(top) in included:
         postorder.append(top)
 
         for t in top.op_node.tensor_inputs:
             if included is None or id(t) in included:
                 stack.append(t)
-        # stack.extend(top.op_node.tensor_inputs)
 
+    # removes duplicates starting from the back
     topo = list({id(x): x for x in reversed(postorder)}.values())
-    # topo = []
-    # seen = set()
-    # for t in reversed(postorder):
-    #     if id(t) in seen:
-    #         continue
-    #     seen.add(id(t))
-    #     topo.append(t)
-
-    return topo
-
-
-def _toposort_orig(tensor: md.Tensor, *prune: md.Tensor) -> list[md.Tensor]:
-    included = _unpruned_body(*prune) if prune else set()
-    print(f"(orig) {included=}")
-
-    stack = [tensor]
-    postorder = []
-    while stack:
-        top = stack.pop()
-        postorder.append(top)
-
-        for t in top.op_node.tensor_inputs:
-            if not prune or id(t) in included:
-                stack.append(t)
-
-    topo = []
-    seen = set()
-    for t in reversed(postorder):
-        if id(t) in seen:
-            continue
-        seen.add(id(t))
-        topo.append(t)
 
     return topo
 
@@ -157,13 +111,14 @@ def grad(
             "Cannot accumulate gradients on a tensor with gradient tracking disabled"
         )
 
-    included_ids = _pruned_ids(tensor, *wrt) if wrt else None
+    prune_highest, included_ids = _process_graph(tensor, *wrt) if wrt else (None, None)
     traversal = _toposort(tensor, included_ids)
-
     # default to leaves
     if not wrt:
         wrt = tuple(t for t in traversal if t.is_leaf)
+        prune_highest, included_ids = wrt, None
 
+    prune_highest_ids = tuple(id(t) for t in prune_highest)
     wrt_ids = tuple(id(t) for t in wrt)
 
     # some preprocessing
@@ -178,18 +133,18 @@ def grad(
             tensor.grad = seed
 
         for t in reversed(traversal):
-            # in the body but not a leaf
-            if not t.is_leaf:
+            if not (id(t) in prune_highest_ids or t.is_leaf):
                 _update_grads(t, in_place=in_place, included_ids=included_ids)
 
-            if cleanup_mode == "prune":
-                t.prune()  # will have to do this recursively if t is not a leaf
+                # will have to do this recursively if t is in prune_highest
+                if cleanup_mode == "prune":
+                    t.prune(recursively=False)
 
             if id(t) in wrt_ids:
                 continue
 
             # clean up intermediate work
-            if in_place and (not retain_grads and t.graph_refs == 0):
+            if in_place and not (retain_grads or len(t.op_node.child_nodes) > 0):
                 t.grad = None
 
     grads = tuple(t.op_node.grad for t in wrt)
@@ -197,77 +152,15 @@ def grad(
     for t in traversal:
         t.op_node.grad = None
 
+    if cleanup_mode == "prune":
+        for t in prune_highest:
+            t.prune(recursively=True)
+
     return grads
 
 
-# # this does the actual advertised reverse-mode automatic differentiation.
-# # I mostly just referenced this Wikipedia page: https://en.wikipedia.org/wiki/Automatic_differentiation
-# def grad(
-#     tensor: md.Tensor,
-#     *wrt: md.Tensor,
-#     retain_grads: bool = False,
-#     cleanup_mode: Literal["keep", "prune"] = "keep",
-#     allow_higher_order: bool = False,
-#     reset_grads: bool = True,
-#     in_place: bool = False,
-# ) -> md.Tensor | None:
-#     if cleanup_mode not in ["keep", "prune"]:
-#         raise ValueError(f"Cleanup mode not recognized ({cleanup_mode})")
-
-#     if not tensor.allow_grad:
-#         raise ValueError(
-#             f"Cannot accumulate gradients on a tensor with gradient tracking disabled"
-#         )
-
-#     ids = [id(t) for t in wrt]
-#     included_ids = _pruned_ids(tensor, *wrt) if wrt else None
-#     traversal = _toposort(tensor, included_ids)
-#     print(f"first {[id(t) for t in traversal]}")
-#     traversal_orig = _toposort_orig(tensor, *ids)
-#     print(f"second {[id(t) for t in traversal_orig]}")
-
-#     # assert all([id(x) == id(y) for x, y in zip(traversal, traversal_orig)])
-#     # traversal = traversal_orig
-#     # default to leaves
-
-#     if not ids:
-#         wrt = [t for t in traversal if t.is_leaf]
-#         ids = [id(t) for t in wrt]
-
-#     # some preprocessing
-#     if reset_grads:
-#         for t in traversal:
-#             t.grad = None
-
-#     with md.enable_grad(allow_higher_order):
-#         seed = md.ones_like(tensor)
-#         tensor.op_node.grad = seed
-#         if in_place:
-#             tensor.grad = seed
-
-#         for t in reversed(traversal):
-#             if not (t.is_leaf or id(t) in ids):
-#                 _update_grads(t, in_place=in_place)
-
-#             # clean up intermediate work
-#             if id(t) not in ids:
-#                 if cleanup_mode == "prune":
-#                     t.prune()
-
-#                 if not retain_grads and t.graph_refs == 0:
-#                     t.grad = None
-
-#     grads = [t.op_node.grad for t in wrt]
-
-#     for t in wrt:
-#         t.op_node.grad = None
-#         if cleanup_mode == "prune":
-#             t.prune()
-
-#     for t in traversal:
-#         assert t.op_node.grad is None
-
-#     return grads
-
+# identify the highest tensors of interest
+# prune everything down to the highest tensors
+# recursively prune from highest tensors up to the leaves
 
 __all__ = ["grad"]

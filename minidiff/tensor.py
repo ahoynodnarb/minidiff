@@ -112,19 +112,27 @@ class Tensor:
             in_place=True,
         )
 
-    def prune(self):
-        if self.is_leaf or self.graph_refs > 0:
-            return
+    def prune(self, recursively=False):
+        stack = [self]
+        while stack:
+            top = stack.pop()
 
-        for child in self.op_node.tensor_inputs:
-            child.graph_refs -= 1
+            if top.is_leaf or len(top.op_node.child_nodes) > 0:
+                continue
 
-        if self.graph_refs == 0:
-            self.wipe()
+            for child in top.op_node.tensor_inputs:
+                child.op_node.child_nodes.pop(id(top), None)
+
+            if recursively:
+                stack.extend(top.op_node.tensor_inputs)
+
+            top.wipe()
 
     # remove our subgraph from the whole graph
     def wipe(self):
+        grad = self.op_node.grad
         self.op_node = tp.LeafNode()
+        self.op_node.grad = grad
         self.is_leaf = True
 
     # returns a view that does not have gradient history
@@ -187,7 +195,7 @@ class Tensor:
         # graphed means we are used in a gradient-tracked computation.
         # this means either there is some portion of the graph referencing us
         # or we are referencing some portion of the graph
-        graphed = self.graph_refs > 0 or not self.is_leaf
+        graphed = len(self.op_node.child_nodes) > 0 or not self.is_leaf
         return self._allow_grad and md.grad_allowed_() and graphed
 
     def _validate_mutation(self):

@@ -1,12 +1,18 @@
 from __future__ import annotations
 
 import math
+import os
 from builtins import bool as py_bool
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Sequence
     from typing import Any
+
+# on M5 GPUs mlx's matmul rounds float32 inputs to float16 unless this is off
+# (ml-explore/mlx#3534). must be set before mlx is imported; setdefault so it
+# can still be re-enabled from the environment
+os.environ.setdefault("MLX_ENABLE_TF32", "0")
 
 import numpy as np
 from mlx import core as mx

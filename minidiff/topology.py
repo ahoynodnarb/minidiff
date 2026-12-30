@@ -41,8 +41,7 @@ class OpNode:
             tensor.graph_refs += 1
 
         self.grad = None
-        self.child_nodes = []
-        # self.child_nodes = {}
+        self.child_nodes = {}
 
     def __repr__(self) -> str:
         return f"{self.op_name}({', '.join([str(x) for x in self.op_inputs])})"
