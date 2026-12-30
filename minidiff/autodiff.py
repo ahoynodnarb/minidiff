@@ -63,12 +63,12 @@ def _process_graph(
         if top is tensor:
             continue
 
-        for child_id, child in top.op_node.child_nodes.items():
+        for child_id, child_ref in top.op_node.child_nodes.items():
             # if a child tensor is in prune, then obviously it can't be at the highest level depth
             highest_ids.discard(child_id)
             if child_id in included:
                 continue
-            stack.append(child)
+            stack.append(child_ref())
 
     prune_highest = tuple(t for t in prune if id(t) in highest_ids)
 

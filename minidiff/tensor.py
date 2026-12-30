@@ -51,6 +51,10 @@ class Tensor:
         self.op_node = tp.LeafNode()
         self.is_leaf = True
 
+    def __del__(self):
+        for parent in self.op_node.tensor_inputs:
+            parent.op_node.child_nodes.pop(id(self), None)
+
     @property
     def allow_grad(self) -> py_bool:
         return self._allow_grad

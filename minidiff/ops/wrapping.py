@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import weakref
 from typing import TYPE_CHECKING
 
 import minidiff as md
@@ -169,7 +170,7 @@ def create_op_func(
             output.is_leaf = False
 
             for t in output.op_node.tensor_inputs:
-                t.op_node.child_nodes[id(output)] = output
+                t.op_node.child_nodes[id(output)] = weakref.ref(output)
 
         return output
 
