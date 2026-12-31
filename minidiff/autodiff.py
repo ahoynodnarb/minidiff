@@ -75,19 +75,32 @@ def _process_graph(
     return prune_highest, included
 
 
-def _toposort(tensor: md.Tensor, included: set[int] | None) -> list[md.Tensor]:
-    stack = [tensor]
-    postorder = []
+# keep track of whether the tensor's subgraph has already been expanded.
+# if expanded and we've seen it, then don't add to the toposort
+
+
+def _toposort(tensor: md.Tensor, included_ids: set[int] | None) -> list[md.Tensor]:
+    stack = [(tensor, False)]
+    seen = set()
+    topo = []
     while stack:
-        top = stack.pop()
-        postorder.append(top)
+        top, expanded = stack.pop()
+        # expanded means back on the way up
+        if expanded:
+            if id(top) not in seen:
+                topo.append(top)
+                seen.add(id(top))
 
+            continue
+
+        # otherwise means we're on the way down
+
+        stack.append((top, True))
+
+        # leaf tensors are always expanded since they have no parents
         for t in top.op_node.tensor_inputs:
-            if included is None or id(t) in included:
-                stack.append(t)
-
-    # removes duplicates starting from the back
-    topo = list({id(x): x for x in reversed(postorder)}.values())
+            if id(t) not in seen and (included_ids is None or id(t) in included_ids):
+                stack.append((t, t.is_leaf))
 
     return topo
 
@@ -140,11 +153,12 @@ def grad(
                 if cleanup_mode == "prune":
                     t.prune(recursively=False)
 
-            if id(t) in wrt_ids:
-                continue
-
             # clean up intermediate work
-            if in_place and not (retain_grads or len(t.op_node.child_nodes) > 0):
+            if (
+                id(t) not in wrt_ids
+                and in_place
+                and not (retain_grads or len(t.op_node.child_nodes) > 0)
+            ):
                 t.grad = None
 
     grads = tuple(t.op_node.grad for t in wrt)
